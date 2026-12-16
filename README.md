@@ -1,4 +1,3 @@
-
 # Productivity App API
 
 ## Description
@@ -6,6 +5,8 @@
 Productivity App is a Flask REST API that allows users to register, log in, and manage their personal notes.
 
 The application uses session-based authentication to protect user accounts and ensure that users can only access their own notes.
+
+Each note belongs to a specific user. Users can create, retrieve, update, and delete their own notes.
 
 ## Technologies Used
 
@@ -15,106 +16,203 @@ The application uses session-based authentication to protect user accounts and e
 - Flask-Migrate
 - Flask-Bcrypt
 - SQLite
-- Marshmallow
 - Pipenv
 
-## Installation
+## Installation and Setup
 
-1. Clone the repository:
+### 1. Clone the repository
 
-   git clone YOUR_GITHUB_REPOSITORY_URL
+```bash
+git clone https://github.com/hafsamohabah/productivity-app
+```
 
-2. Navigate into the project:
+### 2. Navigate into the project directory
 
-   cd productivity-app
+```bash
+cd productivity-app
+```
 
-3. Install dependencies:
+### 3. Install dependencies
 
-   pipenv install
+```bash
+pipenv install
+```
 
-4. Activate the virtual environment:
+### 4. Activate the virtual environment
 
-   pipenv shell
+```bash
+pipenv shell
+```
 
-5. Navigate into the server directory:
+### 5. Navigate into the server directory
 
-   cd server
+```bash
+cd server
+```
 
-6. Initialize migrations (first-time setup):
+### 6. Apply database migrations
 
-   flask db init
+The project already includes migration files. Apply them to create the database tables:
 
-7. Create the database migration:
+```bash
+export FLASK_APP=app.py
+flask db upgrade
+```
 
-   flask db migrate -m "Initial migration"
+### 7. Seed the database
 
-8. Apply migrations:
+```bash
+python seed.py
+```
 
-   flask db upgrade
-
-9. Seed the database:
-
-   python seed.py
+This creates a demo user and three sample notes.
 
 ## Running the Application
 
-From the server directory, run:
+From the `server` directory, run:
 
-    python app.py
+```bash
+python app.py
+```
 
 The API will run at:
 
-    http://127.0.0.1:5555
+```text
+http://127.0.0.1:5555
+```
 
 ## Authentication Endpoints
 
 | Method | Endpoint | Description |
-| POST | /signup | Register a new user |
-| POST | /login | Log in |
-| GET | /check_session | Check current session |
-| DELETE | /logout | Log out |
+|---|---|---|
+| POST | `/signup` | Register a new user |
+| POST | `/login` | Log in |
+| GET | `/check_session` | Check the current session |
+| DELETE | `/logout` | Log out |
+
+### Signup
+
+**POST `/signup`**
+
+Registers a new user.
+
+Example request:
+
+```json
+{
+  "username": "example_user",
+  "password": "password123"
+}
+```
+
+### Login
+
+**POST `/login`**
+
+Authenticates an existing user and creates a session.
+
+Example request:
+
+```json
+{
+  "username": "example_user",
+  "password": "password123"
+}
+```
+
+The session cookie returned by the login response must be included in subsequent requests to protected endpoints.
+
+### Check Session
+
+**GET `/check_session`**
+
+Checks whether a user is currently authenticated.
+
+### Logout
+
+**DELETE `/logout`**
+
+Clears the current user's session.
 
 ## Notes Endpoints
 
+All notes endpoints require an authenticated session.
+
 | Method | Endpoint | Description |
-| GET | /notes | Retrieve paginated notes |
-| POST | /notes | Create a note |
-| GET | /notes/<id> | Retrieve one note |
-| PATCH | /notes/<id> | Update a note |
-| DELETE | /notes/<id> | Delete a note |
+|---|---|---|
+| GET | `/notes` | Retrieve paginated notes belonging to the logged-in user |
+| POST | `/notes` | Create a new note |
+| GET | `/notes/<id>` | Retrieve a specific note |
+| PATCH | `/notes/<id>` | Update a specific note |
+| DELETE | `/notes/<id>` | Delete a specific note |
+
+### Create a Note
+
+**POST `/notes`**
+
+Example request:
+
+```json
+{
+  "title": "Study Plan",
+  "content": "Complete my assignments and revise for exams."
+}
+```
+
+### Update a Note
+
+**PATCH `/notes/<id>`**
+
+Updates the title or content of an existing note.
+
+Example request:
+
+```json
+{
+  "title": "Updated Study Plan"
+}
+```
 
 ## Pagination
 
-The notes endpoint supports pagination.
+The notes endpoint supports pagination using query parameters.
 
 Example:
 
-    GET /notes?page=1&per_page=5
+```text
+GET /notes?page=1&per_page=5
+```
 
-Default page size is 5 notes.
+- Default page number: 1
+- Default page size: 5 notes
+- Maximum page size: 50 notes
 
-Maximum page size is 50 notes.
+The response includes the notes and pagination information, such as the current page, total number of notes, and total pages.
 
 ## Security
 
-- Passwords are hashed using Flask-Bcrypt.
-- Session-based authentication protects notes endpoints.
-- Users can only access their own notes.
+- Passwords are hashed using Flask-Bcrypt before being stored in the database.
+- Session-based authentication protects the notes endpoints.
+- Users can only access, update, and delete their own notes.
 - Usernames must be unique.
+- Unauthenticated requests to protected endpoints are rejected.
 
 ## Demo Account
 
-Username: demo
+The following account is created when the database is seeded:
 
-Password: demo12345
+- **Username:** `demo`
+- **Password:** `demo12345`
 
 ## Database Seeding
 
-Run:
+To populate the database with sample data, run this command from the `server` directory:
 
-    python seed.py
+```bash
+python seed.py
+```
 
-This creates a demo user and three sample notes.
+The seed script creates a demo user and three sample notes.
 
 ## License
 
