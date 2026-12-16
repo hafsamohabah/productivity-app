@@ -34,23 +34,28 @@ def get_current_user():
 # AUTHENTICATION
 # -------------------------
 
+# Register a new user
 @app.route("/signup", methods=["POST"])
 def signup():
     data = request.get_json(silent=True)
 
     if not data:
-        return {"error": "Request data is required"}, 400
+        return {"errors": ["Request data is required"]}, 400
 
     username = data.get("username")
     password = data.get("password")
+    password_confirmation = data.get("password_confirmation")
 
     if not username or not password:
-        return {"error": "Username and password are required"}, 400
+        return {"errors": ["Username and password are required"]}, 400
+
+    if password != password_confirmation:
+        return {"errors": ["Passwords do not match"]}, 422
 
     existing_user = User.query.filter_by(username=username).first()
 
     if existing_user:
-        return {"error": "Username already exists"}, 409
+        return {"errors": ["Username already exists"]}, 409
 
     new_user = User(username=username)
     new_user.set_password(password)
@@ -58,65 +63,64 @@ def signup():
     db.session.add(new_user)
     db.session.commit()
 
+    session.clear()
+    session["user_id"] = new_user.id
+
     return {
-        "message": "User registered successfully",
-        "user": {
-            "id": new_user.id,
-            "username": new_user.username
-        }
+        "id": new_user.id,
+        "username": new_user.username
     }, 201
 
 
+# Log in an existing user
 @app.route("/login", methods=["POST"])
 def login():
     data = request.get_json(silent=True)
 
     if not data:
-        return {"error": "Request data is required"}, 400
+        return {"errors": ["Request data is required"]}, 400
 
     username = data.get("username")
     password = data.get("password")
 
     if not username or not password:
-        return {"error": "Username and password are required"}, 400
+        return {"errors": ["Username and password are required"]}, 400
 
     user = User.query.filter_by(username=username).first()
 
     if not user or not user.check_password(password):
-        return {"error": "Invalid username or password"}, 401
+        return {"errors": ["Invalid username or password"]}, 401
 
+    session.clear()
     session["user_id"] = user.id
 
     return {
-        "message": "Login successful",
-        "user": {
-            "id": user.id,
-            "username": user.username
-        }
+        "id": user.id,
+        "username": user.username
     }, 200
 
 
+# Check the current session
 @app.route("/check_session", methods=["GET"])
 def check_session():
     user = get_current_user()
 
     if not user:
         session.clear()
-        return {"error": "Not logged in"}, 401
+        return {}, 401
 
     return {
-        "user": {
-            "id": user.id,
-            "username": user.username
-        }
+        "id": user.id,
+        "username": user.username
     }, 200
 
 
+# Log out the current user
 @app.route("/logout", methods=["DELETE"])
 def logout():
     session.clear()
 
-    return {"message": "Logout successful"}, 200
+    return {}, 200
 
 
 # -------------------------
@@ -131,11 +135,8 @@ def get_notes():
     if not user:
         return {"error": "Unauthorized"}, 401
 
-    try:
-        page = request.args.get("page", 1, type=int)
-        per_page = request.args.get("per_page", 5, type=int)
-    except ValueError:
-        return {"error": "Invalid pagination values"}, 400
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 5, type=int)
 
     if page < 1 or per_page < 1 or per_page > 50:
         return {"error": "Invalid pagination values"}, 400
